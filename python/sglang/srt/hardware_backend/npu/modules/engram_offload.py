@@ -492,9 +492,7 @@ class NpuEngramOffloadBackend:
         """indices [T, n_hash_cols] -> bf16 [T, n_hash_cols, head_dim]."""
         assert self._finalized, "engram offload rows are not flushed yet"
         if self._mapped_bases is not None:
-            from sglang.kernels.ops.embeddings.engram_mapped_gather import (
-                mapped_engram_gather,
-            )
+            from sgl_kernel_npu.operators.embedding import mapped_engram_gather
 
             return mapped_engram_gather(
                 self._mapped_bases,
@@ -504,6 +502,7 @@ class NpuEngramOffloadBackend:
                 self._dim,
                 FP8_BLOCK_SIZE,
                 self._code_dtype == torch.float8_e4m3fn,
+                impl="triton",
             )
         num_tokens, num_cols = indices.shape
         count = indices.numel()

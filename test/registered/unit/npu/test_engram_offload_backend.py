@@ -461,10 +461,11 @@ class TestBackendLifecycle(CustomTestCase):
             self.assertEqual(backend._mapped_bases.tolist(), expected)
             ids = torch.zeros((2, _N_HASH_COLS), dtype=torch.int64)
             result = torch.empty((2, _N_HASH_COLS, _HEAD_DIM), dtype=torch.bfloat16)
-            with patch(
-                "sglang.kernels.ops.embeddings.engram_mapped_gather.mapped_engram_gather",
-                return_value=result,
-            ) as gather:
+            gather = Mock(return_value=result)
+            embedding = SimpleNamespace(mapped_engram_gather=gather)
+            with patch.dict(
+                sys.modules, {"sgl_kernel_npu.operators.embedding": embedding}
+            ):
                 self.assertIs(backend.gather(ids), result)
             gather.assert_called_once_with(
                 backend._mapped_bases,
@@ -474,6 +475,7 @@ class TestBackendLifecycle(CustomTestCase):
                 _HEAD_DIM,
                 FP8_BLOCK_SIZE,
                 True,
+                impl="triton",
             )
             self.assertIsNone(backend._buffers)
 
